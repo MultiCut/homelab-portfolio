@@ -1,0 +1,243 @@
+networks:
+  media_net:
+    name: media_net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.3.0.0/24
+
+services:
+  navidrome:
+    image: deluan/navidrome:latest
+    container_name: navidrome
+    user: "1027:100"
+    networks:
+      - media_net
+    ports:
+      - 4533:4533
+    volumes:
+      - /home/user/configs/navidrome/data:/data
+      - /mnt/nas/data/media/musics:/music:ro
+    environment:
+      - TZ=Europe/Paris
+      - ND_SCANSCHEDULE=1h
+      - ND_LOGLEVEL=info
+      - ND_SESSIONTIMEOUT=24h
+    restart: unless-stopped
+
+  jellyseerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: jellyseerr
+    init: true           
+    user: "1027:100"      
+    networks:
+      - media_net
+    environment:
+      - LOG_LEVEL=debug
+      - TZ=Europe/Paris
+    ports:
+      - 5055:5055
+    volumes:
+      - /home/user/configs/jellyseerr:/app/config
+    restart: unless-stopped
+
+  jellyfin:
+    image: ghcr.io/jellyfin/jellyfin:latest
+    container_name: jellyfin
+    user: "1027:65538"
+    group_add:
+      - "993"
+    networks:
+      - media_net
+    ports:
+      - 8096:8096
+    volumes:
+      - /home/user/configs/jellyfin/config:/config
+      - /home/user/configs/jellyfin/cache:/cache
+      - /mnt/nas/data/media/movies:/data/movies:ro
+      - /mnt/nas/data/media/shows:/data/shows:ro
+      - /mnt/nas/data/media/musics:/data/musics:ro
+      - /mnt/nas/data/media/books:/data/books:ro
+      # --- ASSETS CUSTOM ---
+      # Les vrais noms des Favicons générés par Jellyfin :
+      - /home/user/configs/jellyfin/config/web/custom-favicon.ico:/jellyfin/jellyfin-web/favicon.bc8d51405ec040305a87.ico:ro
+      - /home/user/configs/jellyfin/config/web/custom-favicon.png:/jellyfin/jellyfin-web/touchicon.f5bbb798cb2c65908633.png:ro
+      - /home/user/configs/jellyfin/config/web/custom-favicon.png:/jellyfin/jellyfin-web/touchicon144.39209dd2362c0db7c673.png:ro
+
+      #Les noms classiques écrasé au cas où
+      - /home/user/configs/jellyfin/config/web/custom-favicon.ico:/jellyfin/jellyfin-web/favicon.ico:ro
+      - /home/user/configs/jellyfin/config/web/custom-favicon.png:/jellyfin/jellyfin-web/apple-touch-icon.png:ro
+
+      #Le Splash Screen et le Logo natif
+      - /home/user/configs/jellyfin/config/web/custom-splash.png:/jellyfin/jellyfin-web/splash.png:ro
+      - /home/user/configs/jellyfin/config/web/custom-logo.png:/jellyfin/jellyfin-web/logo.png:ro
+    environment:
+      - TZ=Europe/Paris
+    devices:
+      - /dev/dri:/dev/dri
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=1027
+      - PGID=100
+      - TZ=Europe/Paris
+    volumes:
+      - /home/user/configs/sonarr:/config
+      - /mnt/nas/data:/data
+    networks:
+      - media_net
+    ports:
+      - 8989:8989
+    restart: unless-stopped
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=1027
+      - PGID=100
+      - TZ=Europe/Paris
+    volumes:
+      - /home/user/configs/radarr:/config
+      - /mnt/nas/data:/data
+    networks:
+      - media_net
+    ports:
+      - 7878:7878
+    restart: unless-stopped
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      - PUID=1027
+      - PGID=100
+      - TZ=Europe/Paris
+    volumes:
+      - /home/user/configs/prowlarr:/config
+    networks:
+      - media_net
+    ports:
+      - 9696:9696
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=1
+    restart: unless-stopped
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    environment:
+      - PUID=1027
+      - PGID=100
+      - TZ=Europe/Paris
+    volumes:
+      - /home/user/configs/bazarr:/config
+      - /mnt/nas/data:/data
+    networks:
+      - media_net
+    ports:
+      - 6767:6767
+    restart: unless-stopped
+
+  lidarr:
+    image: binhex/arch-lidarr:latest
+    container_name: lidarr
+    environment:
+      - PUID=1027
+      - PGID=100
+      - UMASK=000
+      - TZ=Europe/Paris
+    volumes:
+      - /home/user/configs/lidarr:/config
+      - /mnt/nas/data:/data
+    networks:
+      - media_net
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=1
+    ports:
+      - 8686:8686
+    restart: unless-stopped
+
+  kavita:
+    image: lscr.io/linuxserver/kavita:latest
+    container_name: kavita
+    environment:
+      - PUID=1027
+      - PGID=100
+      - TZ=Europe/Paris
+    volumes:
+      - /home/user/configs/kavita:/config
+      - /mnt/nas/data:/data
+    networks:
+      - media_net
+    ports:
+      - 5000:5000
+    restart: unless-stopped
+
+  stump:
+    image: aaronleopold/stump:latest
+    container_name: stump
+    environment:
+      - PUID=1027
+      - PGID=100
+      - TZ=Europe/Paris
+    volumes:
+      - /home/user/configs/stump:/config
+      - /mnt/nas/data:/data
+    networks:
+      - media_net
+    ports:
+      - 10801:10801
+    restart: unless-stopped
+
+  gluetun:
+    image: qmcgaw/gluetun
+    container_name: gluetun
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - 8080:8080
+    environment:
+      - VPN_SERVICE_PROVIDER=custom
+      - VPN_TYPE=wireguard
+      - VPN_ENDPOINT_IP=${VPN_ENDPOINT_IP}
+      - VPN_ENDPOINT_PORT=51820
+      - WIREGUARD_PUBLIC_KEY=${vpnPublicKey}
+      - WIREGUARD_PRIVATE_KEY=${vpnPrivateKey}
+      - WIREGUARD_ADDRESSES=10.2.0.2/32
+      - VPN_PORT_FORWARDING=on
+      - VPN_PORT_FORWARDING_PROVIDER=protonvpn
+      - TZ=Europe/Paris
+    networks:
+      - media_net
+    volumes:
+      - /home/user/configs/gluetun:/gluetun
+    restart: always
+
+  qbittorrent:
+    image: linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    mem_limit: 2g
+    environment:
+      - PUID=1027
+      - PGID=100
+      - TZ=Europe/Paris
+      - WEBUI_PORT=8080
+    volumes:
+      - /home/user/configs/qbittorrent:/config
+      - /mnt/nas/data/torrents:/data
+    network_mode: service:gluetun
+    depends_on:
+      - gluetun
+    restart: always

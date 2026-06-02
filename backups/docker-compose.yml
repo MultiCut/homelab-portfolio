@@ -1,0 +1,38 @@
+networks:
+  backup_net:
+    name: backup_net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.1.0.0/24
+
+services:
+  kopia:
+    image: kopia/kopia:latest
+    container_name: kopia
+    restart: unless-stopped
+    networks:
+      - backup_net
+    ports:
+      - 51515:51515
+    volumes:
+      # Les données à sauvegarder (Montées en Lecture Seule pour la sécurité)
+      - /home/user/configs:/configs:ro
+      - /opt/dockhand/stacks:/stacks:ro
+
+      #Les dossiers internes de Kopia (pour ne pas perdre ses configs si le conteneur redémarre)
+      - /home/user/configs/kopia/config:/app/config
+      - /home/user/configs/kopia/cache:/app/cache
+      - /home/user/configs/kopia/logs:/app/logs
+
+    environment:
+      - TZ=Europe/Paris
+      - USER=root # Kopia a besoin du root pour lire tous les fichiers montés
+      - KOPIA_PASSWORD=${KOPIA_PASSWORD}
+    command:
+      - server
+      - start
+      - --insecure
+      - --address=0.0.0.0:51515
+      - --server-username=admin
+      - --server-password=${KOPIA_SERVER_PASSWORD}
